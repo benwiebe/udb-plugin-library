@@ -62,21 +62,27 @@ type AnimatedBoard interface {
 // DynamicBoard is an interface for a board which displays content that may change while the board
 // is being shown. If the board does not need to update while it's being shown, then it should implement
 // AnimatedBoard instead.
+//
+// Render is called repeatedly while the board is on screen. The returned frame's Duration is measured
+// from ctx.Now, so time spent rendering does not delay the next frame. The board is re-rendered sooner
+// if its datasource signals a change or the slot ends.
 type DynamicBoard interface {
 	Board
-	Render() AnimationFrame
+	Render(ctx RenderContext) AnimationFrame
 }
 
-// SlotAwareDynamicBoard is an optional capability for dynamic boards that need
-// to time a transition within a configured display slot. The scheduler calls
-// RenderForSlot instead of Render when a board implements this interface.
-// elapsed starts at zero on each visit and is not reset by datasource refreshes;
-// duration is the configured slot length, or zero for an unlimited slot. The
-// returned frame duration is measured from the start of the RenderForSlot call.
-// Implement Render as well for callers that only support DynamicBoard.
-type SlotAwareDynamicBoard interface {
-	DynamicBoard
-	RenderForSlot(elapsed, duration time.Duration) AnimationFrame
+// RenderContext describes the moment a DynamicBoard frame is being rendered for.
+// New fields may be added over time; boards should ignore fields they do not need.
+type RenderContext struct {
+	// Now is the time the frame is rendered for. Boards should use it instead of
+	// calling time.Now so that a single frame is internally consistent and testable.
+	Now time.Time
+	// Elapsed is the time since the board's current visit began. It starts at zero
+	// each time the board comes on screen and is not reset by datasource changes.
+	Elapsed time.Duration
+	// SlotDuration is the configured length of the board's visit, or zero if the
+	// board is shown indefinitely.
+	SlotDuration time.Duration
 }
 
 // Animation is an array of AnimationFrame that can be played on a board

@@ -1,5 +1,21 @@
 # Changelog
 
+## v0.9.0
+
+- **Breaking:** `DynamicBoard.Render` now takes a `RenderContext` carrying the
+  frame time (`Now`), time since the visit began (`Elapsed`), and the configured
+  slot length (`SlotDuration`). Migrate by changing `Render()` to
+  `Render(ctx types.RenderContext)` and using `ctx.Now` in place of `time.Now()`.
+- A dynamic frame's `Duration` is now measured from `ctx.Now` rather than from
+  when the frame finished displaying.
+- Remove the unreleased `SlotAwareDynamicBoard` interface; use `RenderContext`.
+
+## v0.8.0
+
+- Add bold full-text pixel faces `PixelFontSilkscreenBold` and
+  `PixelFontPixelifySansBold`, available through `PixelFace` and `FitPixelFace`.
+  They are opt-in and do not change automatic font selection.
+
 ## v0.7.0
 
 - Release the bitmap font APIs: `UdbFonts.PixelFace`, `UdbFonts.FitPixelFace`,

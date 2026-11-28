@@ -14,7 +14,9 @@ Boards render content to the display. Every board implements the base `Board` in
 | `BoardTypeAnimated` | `AnimatedBoard` | `[]AnimationFrame` | Pre-baked frame sequence |
 | `BoardTypeDynamic` | `DynamicBoard` | `AnimationFrame` | Live-updating data (clocks, scores) |
 
-`Init(config, datasource, dimensions)` is called once at startup. Boards should pre-compute any layout values that depend on display dimensions here. `Render()` takes no parameters.
+`Init(config, datasource, dimensions)` is called once at startup. Boards should pre-compute any layout values that depend on display dimensions here. Static and animated `Render()` take no parameters.
+
+`DynamicBoard.Render(ctx RenderContext)` is called repeatedly while the board is on screen. `ctx.Now` is the time the frame is rendered for (use it instead of `time.Now()`), `ctx.Elapsed` is the time since the current visit began (zero on each visit, not reset by datasource changes), and `ctx.SlotDuration` is the configured visit length, or zero if unlimited. The returned frame's `Duration` is measured from `ctx.Now`, so render time does not delay the next frame.
 
 ### Datasource
 
