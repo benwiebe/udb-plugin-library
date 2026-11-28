@@ -67,6 +67,18 @@ type DynamicBoard interface {
 	Render() AnimationFrame
 }
 
+// SlotAwareDynamicBoard is an optional capability for dynamic boards that need
+// to time a transition within a configured display slot. The scheduler calls
+// RenderForSlot instead of Render when a board implements this interface.
+// elapsed starts at zero on each visit and is not reset by datasource refreshes;
+// duration is the configured slot length, or zero for an unlimited slot. The
+// returned frame duration is measured from the start of the RenderForSlot call.
+// Implement Render as well for callers that only support DynamicBoard.
+type SlotAwareDynamicBoard interface {
+	DynamicBoard
+	RenderForSlot(elapsed, duration time.Duration) AnimationFrame
+}
+
 // Animation is an array of AnimationFrame that can be played on a board
 type Animation = []AnimationFrame
 
