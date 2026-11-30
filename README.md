@@ -49,10 +49,35 @@ face := fonts.GetUdbFonts().FitPixelFace("Nn8:04", width, height, fonts.PixelFon
 The original bitmap APIs above are available starting in **v0.7.0**. The bold full-text faces are available starting in **v0.8.0**. Plugins can select the current version with:
 
 ```sh
-go get github.com/benwiebe/udb-plugin-library@v0.8.0
+go get github.com/benwiebe/udb-plugin-library@v0.10.0
 ```
 
 Only the font files currently used by the package are bundled, to keep module size down.
+
+## Board rendering helpers
+
+Import `github.com/benwiebe/udb-plugin-library/render` to place or scroll a
+single row using Go's image and font APIs. These helpers are available starting
+in v0.10.0.
+
+- `LineOrigin` returns a baseline point for `font.Drawer.Dot` given a
+  rectangle, `font.MeasureString` advance, font metrics, and alignment.
+- `HorizontalScroll.TickerX` moves a row from the right edge across the
+  viewport. `OverflowX` keeps a fitting row still and scrolls an overflowing
+  row with pauses at the ends.
+- `DrawRow` draws a rendered row clipped to its viewport. A board that
+  already draws into a clipped image can apply the offset to its drawing
+  position directly.
+
+For a dynamic board with a prepared row image, pass `ctx.Elapsed` so the
+ticker starts on each visit and keeps its position when the scheduler
+requests another render at the same time.
+
+```go
+scroll := render.HorizontalScroll{StepInterval: 33 * time.Millisecond, PixelsPerStep: 2}
+x := scroll.TickerX(ctx.Elapsed, viewport.Dx(), row.Bounds().Dx())
+render.DrawRow(dst, viewport, row, x)
+```
 
 ### Plugin Registration
 

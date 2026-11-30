@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.10.0
+
+- Add the `render` package for low-resolution boards. `HorizontalScroll` uses
+  elapsed time for full-width tickers and overflowing rows with end pauses.
+- Add `DrawRow` for clipped compositing and `LineOrigin` for single-line
+  alignment using Go's image and font types.
+
 ## v0.9.0
 
 - **Breaking:** `DynamicBoard.Render` now takes a `RenderContext` carrying the
