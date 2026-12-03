@@ -12,7 +12,7 @@ import (
 )
 
 func TestFitPixelFaceSelectsScoreboardForNumericText(t *testing.T) {
-	face := GetUdbFonts().FitPixelFace("12:34", 64, 32, PixelFontAuto)
+	face := FitBitmapFace("12:34", 64, 32, PixelFontAuto)
 	defer face.Close()
 
 	if got := font.MeasureString(face, "12:34").Ceil(); got > 64 {
@@ -24,7 +24,7 @@ func TestFitPixelFaceSelectsScoreboardForNumericText(t *testing.T) {
 }
 
 func TestPixelFaceDrawsHardEdges(t *testing.T) {
-	face := GetUdbFonts().PixelFace(PixelFaceOptions{
+	face := BitmapFace(PixelFaceOptions{
 		Style:         PixelFontScoreboard,
 		Scale:         3,
 		LetterSpacing: -1,
@@ -69,7 +69,7 @@ func TestAutoStyleFallsBackToCondensedForLongText(t *testing.T) {
 		t.Fatalf("expected condensed style, got %v", style)
 	}
 
-	face := GetUdbFonts().FitPixelFace("1220d 21:25:39", 52, 26, PixelFontAuto)
+	face := FitBitmapFace("1220d 21:25:39", 52, 26, PixelFontAuto)
 	defer face.Close()
 	if got := font.MeasureString(face, "1220d 21:25:39").Ceil(); got > 52 {
 		t.Fatalf("expected condensed face to fit width, got %d", got)
@@ -81,7 +81,7 @@ func TestColonAndSpaceKeepBlinkingLayoutStable(t *testing.T) {
 		for _, scale := range []int{1, 3} {
 			for _, spacing := range []int{-1, 0, 2} {
 				t.Run(fmt.Sprintf("style=%d/scale=%d/spacing=%d", style, scale, spacing), func(t *testing.T) {
-					face := GetUdbFonts().PixelFace(PixelFaceOptions{
+					face := BitmapFace(PixelFaceOptions{
 						Style: style, Scale: scale, LetterSpacing: spacing,
 					})
 					defer face.Close()
@@ -150,7 +150,7 @@ func TestFitPixelFaceScaleAndFallback(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			face := GetUdbFonts().FitPixelFace(tt.text, tt.width, tt.height, tt.style)
+			face := FitBitmapFace(tt.text, tt.width, tt.height, tt.style)
 			defer face.Close()
 			if got := font.MeasureString(face, tt.text).Ceil(); got != tt.wantWidth {
 				t.Fatalf("width = %d, want %d", got, tt.wantWidth)
@@ -163,7 +163,7 @@ func TestFitPixelFaceScaleAndFallback(t *testing.T) {
 }
 
 func TestCondensedGlyphRendering(t *testing.T) {
-	face := GetUdbFonts().PixelFace(PixelFaceOptions{Style: PixelFontCondensed, Scale: 2, LetterSpacing: -1})
+	face := BitmapFace(PixelFaceOptions{Style: PixelFontCondensed, Scale: 2, LetterSpacing: -1})
 	defer face.Close()
 	for _, r := range "aA?☃" {
 		rect, mask, offset, advance, ok := face.Glyph(fixed.P(0, 10), r)
@@ -262,9 +262,11 @@ func TestBoldPixelFaceSpacingAndFit(t *testing.T) {
 
 			face := GetUdbFonts().FitPixelFace("Nn8:04", 128, 64, style)
 			defer face.Close()
-			boldFace, ok := face.(*boldPixelFontFace)
-			if !ok || boldFace.scale < 1 {
-				t.Fatalf("fit returned %T with invalid scale", face)
+			base := GetUdbFonts().PixelFace(PixelFaceOptions{Style: style, Scale: 1})
+			defer base.Close()
+			scale := int(face.Metrics().Height / base.Metrics().Height)
+			if scale < 1 || face.Metrics().Height != base.Metrics().Height*fixed.Int26_6(scale) {
+				t.Fatalf("fitted height %v is not a positive multiple of %v", face.Metrics().Height, base.Metrics().Height)
 			}
 			if got := font.MeasureString(face, "Nn8:04").Ceil(); got > 128 {
 				t.Fatalf("fitted line width %d exceeds 128", got)
@@ -272,16 +274,16 @@ func TestBoldPixelFaceSpacingAndFit(t *testing.T) {
 			if got := face.Metrics().Height.Ceil(); got > 64 {
 				t.Fatalf("fitted line height %d exceeds 64", got)
 			}
-			nextScale := GetUdbFonts().PixelFace(PixelFaceOptions{Style: style, Scale: boldFace.scale + 1})
+			nextScale := GetUdbFonts().PixelFace(PixelFaceOptions{Style: style, Scale: scale + 1})
 			defer nextScale.Close()
 			if font.MeasureString(nextScale, "Nn8:04").Ceil() <= 128 && nextScale.Metrics().Height.Ceil() <= 64 {
-				t.Fatalf("fit stopped at scale %d although scale %d also fits", boldFace.scale, boldFace.scale+1)
+				t.Fatalf("fit stopped at scale %d although scale %d also fits", scale, scale+1)
 			}
 
 			fallback := GetUdbFonts().FitPixelFace("N", 1, 1, style)
 			defer fallback.Close()
-			if fallback.(*boldPixelFontFace).scale != 1 {
-				t.Fatalf("impossible bounds returned scale %d, want scale 1", fallback.(*boldPixelFontFace).scale)
+			if fallback.Metrics() != base.Metrics() {
+				t.Fatal("impossible bounds should return the scale-1 face")
 			}
 		})
 	}

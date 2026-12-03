@@ -26,33 +26,75 @@ Datasources provide data to boards. `GetData() any` must always return immediate
 
 ## Fonts
 
-The library also includes a `fonts` package for LED matrix and other low-resolution text rendering.
-
-- `FitPixelFace(text, maxWidth, maxHeight, PixelFontAuto)` returns a hard-edged bitmap face scaled to fit the target rectangle.
-- `PixelFontAuto` selects 3×7 scoreboard-style numerals for numeric text such as clocks and scores, and a 5×7 dot-matrix face for general labels. If the preferred face exceeds either bound at scale 1, it falls back to the 3×5 `PixelFontCondensed` face.
-- `PixelFontStyleForTextBounds(text, maxWidth, maxHeight)` exposes that choice for custom layouts. `PixelFontStyleForText(text)` selects only by text, without considering bounds.
-- `PixelFace(PixelFaceOptions{Style: PixelFontCondensed, Scale: 2, LetterSpacing: -1})` creates an explicitly styled face. Scale is an integer multiplier (minimum 1); negative letter spacing uses the font default, zero removes the gap, and positive values add that many unscaled pixels after every glyph, including the last. `PixelFace` treats `PixelFontAuto` as dot-matrix because it has no text or bounds to inspect.
-- `PixelFontSilkscreenBold` and `PixelFontPixelifySansBold` are full-text faces available through both `PixelFace` and `FitPixelFace`. They render mixed-case text, digits and punctuation as hard-edged pixels; they are opt-in and do not change automatic font selection.
-- `FitPixelFace` uses default spacing and the largest integer scale that fits. Explicit styles never fall back. When no face fits at scale 1, it still returns a scale-1 face: measure the result before deciding to wrap, clip, or shorten the text.
-- Colons and spaces have matching advances in all bitmap styles, so replacing `:` with a space for blinking keeps the text width and subsequent glyph positions stable.
-- Text faces map ASCII lowercase letters to uppercase. Unsupported characters render as `?`.
-- The bitmap faces implement `golang.org/x/image/font.Face`, so plugin authors can use `font.MeasureString` and `font.Drawer` normally.
-- The older TrueType helpers remain available for boards that explicitly want outline fonts, but they are no longer the preferred path for pixel-board UI text.
-- Third-party font license texts are included under `fonts/assets/*/OFL.txt`.
-
-For example, a board can use an automatically fitted bold face with:
+The `fonts` package provides hard-edged bitmap faces for LED matrices and
+other low-resolution displays. Starting in v0.11.0, use `BitmapFace` and
+`FitBitmapFace` to build with the built-in bitmap glyphs only.
 
 ```go
-face := fonts.GetUdbFonts().FitPixelFace("Nn8:04", width, height, fonts.PixelFontSilkscreenBold)
+face := fonts.FitBitmapFace("12:34", width, height, fonts.PixelFontAuto)
+defer face.Close()
 ```
 
-The original bitmap APIs above are available starting in **v0.7.0**. The bold full-text faces are available starting in **v0.8.0**. Plugins can select the current version with:
+- `PixelFontAuto` fits 3×7 scoreboard numerals for numeric text and a 5×7
+  dot-matrix face for labels. If that face exceeds the bounds at scale 1, it
+  tries the 3×5 condensed face. `PixelFontStyleForTextBounds` exposes this
+  choice, and `PixelFontStyleForText` selects from the text alone.
+- `BitmapFace(PixelFaceOptions{Style: PixelFontCondensed, Scale: 2, LetterSpacing: -1})`
+  creates an explicit face. Scale is an integer multiplier with a minimum of 1.
+  A negative spacing value uses the font default, zero packs glyphs together,
+  and a positive value adds unscaled pixels after each glyph. With
+  `BitmapFace`, `PixelFontAuto` uses dot-matrix.
+- `FitBitmapFace` uses default spacing and returns the largest integer scale
+  that fits. An explicit built-in style keeps its font. If no scale fits,
+  the returned face uses scale 1. Use `font.MeasureString` to check the width.
+- Colon and space advances match for blinking text. The built-in text faces
+  map ASCII lowercase to uppercase and use `?` for unsupported runes.
 
-```sh
-go get github.com/benwiebe/udb-plugin-library@v0.10.0
+Import a font family directly to link only the faces you call. The font
+data is parsed on first use.
+
+| Package under `fonts/` | API |
+|------------------------|-----|
+| `vt323`, `montserrat` | `Font()` returns a `*truetype.Font`. |
+| `silkscreen`, `pixelifysans` | `Regular()` returns a `*truetype.Font`. `BoldFace` and `FitBoldFace` provide mixed-case, hard-edged pixel faces. |
+| `notosanssymbols`, `notosanssymbols2`, `notoemoji` | `Font()` returns a regular-weight `*opentype.Font` for `opentype.NewFace`. |
+
+```go
+face := silkscreen.FitBoldFace("Nn8:04", width, height)
+defer face.Close()
 ```
 
-Only the font files currently used by the package are bundled, to keep module size down.
+The existing `GetUdbFonts()` methods remain available. Its `PixelFace` and
+`FitPixelFace` methods link both bold fonts because their style argument can
+select either at runtime. `FontForSize` links VT323 and Montserrat.
+
+### Noto symbols and emoji
+
+Noto Sans Symbols and Noto Sans Symbols 2 cover complementary sets of
+Unicode symbols. Noto Sans Symbols 2 and Noto Emoji both provide weather
+glyphs such as ☀, ⛅, ☁, 🌧, 🌨, ⛈, ❄, and 🌫. Noto Emoji also provides 🌙.
+The Noto faces are monochrome outlines, so `font.Drawer.Src` sets the
+foreground colour. With `font.Drawer`, pass the base runes directly, such
+as `'☀'` or `'⛅'`. Emoji sequences that require shaping need a shaping engine.
+
+```go
+import (
+	"github.com/benwiebe/udb-plugin-library/fonts/notosanssymbols2"
+	"golang.org/x/image/font/opentype"
+)
+
+// Use the returned face with font.Drawer.
+face, err := opentype.NewFace(notosanssymbols2.Font(), &opentype.FaceOptions{
+	Size: 14,
+	DPI:  72,
+})
+```
+
+Each family directory contains its SIL Open Font License. The Noto binaries
+come from Google Fonts revision `ea38d571f5afd617cab890d5e86377c75ced3e99`.
+The `NotoSansSymbols.ttf` and `NotoEmoji.ttf` files are the upstream
+`[wght]` files, with the filename simplified for embedding.
+[Upstream font files and licenses](https://github.com/google/fonts/tree/ea38d571f5afd617cab890d5e86377c75ced3e99/ofl)
 
 ## Board rendering helpers
 

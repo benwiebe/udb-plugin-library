@@ -9,7 +9,7 @@ import (
 	"golang.org/x/image/math/fixed"
 )
 
-// PixelFontStyle selects a hard-edged bitmap font.
+// PixelFontStyle selects a hard-edged pixel font.
 type PixelFontStyle int
 
 const (
@@ -30,7 +30,7 @@ const (
 // PixelFaceOptions configures a bitmap face.
 type PixelFaceOptions struct {
 	// Style selects the font. PixelFontAuto uses PixelFontDotMatrix here;
-	// use FitPixelFace to select a style from the text and available space.
+	// use FitBitmapFace to select a style from the text and available space.
 	Style PixelFontStyle
 	// Scale is an integer pixel multiplier, clamped to at least 1.
 	Scale int
@@ -60,16 +60,11 @@ type bitmapFace struct {
 	useDefaultSpacing bool
 }
 
-// PixelFace returns a bitmap face using the requested style, scale, and spacing.
+// BitmapFace returns a built-in bitmap face using the requested style, scale,
+// and spacing. Auto and styles outside the built-in set use dot-matrix.
 // Text faces map ASCII lowercase letters to uppercase; unsupported runes use ?.
-func (f *UdbFonts) PixelFace(opts PixelFaceOptions) font.Face {
-	scale := opts.Scale
-	if scale < 1 {
-		scale = 1
-	}
-	if isBoldPixelFontStyle(opts.Style) {
-		return newBoldPixelFontFace(opts.Style, scale, opts.LetterSpacing)
-	}
+func BitmapFace(opts PixelFaceOptions) font.Face {
+	scale := max(1, opts.Scale)
 
 	bf := bitmapFontForStyle(opts.Style)
 
@@ -88,17 +83,13 @@ func (f *UdbFonts) PixelFace(opts PixelFaceOptions) font.Face {
 	}
 }
 
-// FitPixelFace returns the largest integer-scaled face that fits the text within
-// maxWidth and maxHeight, using default letter spacing. PixelFontAuto selects a
-// style from the text and bounds. Explicit styles never fall back. If the text
-// cannot fit even at scale 1, the returned face remains at scale 1; callers can
-// measure it to decide whether to wrap, clip, or shorten the text.
-func (f *UdbFonts) FitPixelFace(text string, maxWidth, maxHeight int, style PixelFontStyle) font.Face {
+// FitBitmapFace returns the largest integer-scaled built-in bitmap face that
+// fits the text within maxWidth and maxHeight, using default letter spacing.
+// PixelFontAuto selects a style from the text and bounds. Styles outside the
+// built-in set use dot-matrix. If no scale fits, it returns a scale-1 face.
+func FitBitmapFace(text string, maxWidth, maxHeight int, style PixelFontStyle) font.Face {
 	if style == PixelFontAuto {
 		style = PixelFontStyleForTextBounds(text, maxWidth, maxHeight)
-	}
-	if isBoldPixelFontStyle(style) {
-		return fitBoldPixelFontFace(style, text, maxWidth, maxHeight)
 	}
 
 	bf := bitmapFontForStyle(style)

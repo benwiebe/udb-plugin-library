@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.11.0
+
+- Embed each outline font separately so the linker can drop unused font data.
+  Use `fonts.BitmapFace` and `fonts.FitBitmapFace` for built-in bitmap glyphs.
+- Add opt-in Noto Sans Symbols, Noto Sans Symbols 2, and monochrome Noto Emoji
+  packages for rendering Unicode symbols and emoji.
+
 ## v0.10.0
 
 - Add the `render` package for low-resolution boards. `HorizontalScroll` uses

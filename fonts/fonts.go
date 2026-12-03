@@ -1,135 +1,62 @@
 package fonts
 
 import (
-	"embed"
-
+	"github.com/benwiebe/udb-plugin-library/fonts/montserrat"
+	"github.com/benwiebe/udb-plugin-library/fonts/pixelifysans"
+	"github.com/benwiebe/udb-plugin-library/fonts/silkscreen"
+	"github.com/benwiebe/udb-plugin-library/fonts/vt323"
 	"github.com/golang/freetype/truetype"
+	"golang.org/x/image/font"
 )
 
-// Embed the fonts exposed by the helper API. License text stays in the repo,
-// but it is not bundled into the Go binary.
-//
-//go:embed assets/VT323/VT323-Regular.ttf assets/Pixelify_Sans/PixelifySans-Regular.ttf assets/Pixelify_Sans/PixelifySans-Bold.ttf assets/Silkscreen/Silkscreen-Regular.ttf assets/Silkscreen/Silkscreen-Bold.ttf assets/Montserrat/Montserrat-Medium.ttf
-var fontAssets embed.FS
+// UdbFonts provides the original outline and pixel font helpers.
+type UdbFonts struct{}
 
-/*
-UdbFonts is a struct that holds references to various fonts and helpers
-which are useful for rendering text on a pixel board display.
-*/
-type UdbFonts struct {
-	vt323      *truetype.Font
-	pixelify   *truetype.Font
-	silkscreen *truetype.Font
-	montserrat *truetype.Font
-}
+var udbFonts UdbFonts
 
-var udbFonts *UdbFonts
+// GetUdbFonts returns the shared font helpers.
+func GetUdbFonts() *UdbFonts { return &udbFonts }
 
-func GetUdbFonts() *UdbFonts {
-	if udbFonts == nil {
-		udbFonts = &UdbFonts{}
-	}
+// VT323 returns the outline font for small, terminal-style text.
+func (f *UdbFonts) VT323() *truetype.Font { return vt323.Font() }
 
-	return udbFonts
-}
+// PixelifySans returns the Pixelify Sans regular outline font.
+func (f *UdbFonts) PixelifySans() *truetype.Font { return pixelifysans.Regular() }
 
-/*
-VT323 returns the VT323 font, which works well at very small sizes and has a
-terminal-like pixel style.
-*/
-func (f *UdbFonts) VT323() *truetype.Font {
-	if f.vt323 != nil {
-		return f.vt323
-	}
+// Silkscreen returns the Silkscreen regular outline font.
+func (f *UdbFonts) Silkscreen() *truetype.Font { return silkscreen.Regular() }
 
-	fontBytes, err := fontAssets.ReadFile("assets/VT323/VT323-Regular.ttf")
-	if err != nil {
-		panic(err)
-	}
-	font, err := truetype.Parse(fontBytes)
-	if err != nil {
-		panic(err)
-	}
+// Montserrat returns the Montserrat Medium outline font.
+func (f *UdbFonts) Montserrat() *truetype.Font { return montserrat.Font() }
 
-	f.vt323 = font
-	return font
-}
-
-/*
-PixelifySans returns the Pixelify Sans regular font. It is available for boards
-that want the style explicitly, but it is not selected by FontForSize because it
-gets muddy when dense text is squeezed onto small pixel boards.
-*/
-func (f *UdbFonts) PixelifySans() *truetype.Font {
-	if f.pixelify != nil {
-		return f.pixelify
-	}
-
-	fontBytes, err := fontAssets.ReadFile("assets/Pixelify_Sans/PixelifySans-Regular.ttf")
-	if err != nil {
-		panic(err)
-	}
-	font, err := truetype.Parse(fontBytes)
-	if err != nil {
-		panic(err)
-	}
-
-	f.pixelify = font
-	return font
-}
-
-/*
-Silkscreen returns the Silkscreen regular font. It is available for boards that
-want the style explicitly, but its stencil-like shapes are not a good default
-for dense text on small pixel boards.
-*/
-func (f *UdbFonts) Silkscreen() *truetype.Font {
-	if f.silkscreen != nil {
-		return f.silkscreen
-	}
-
-	fontBytes, err := fontAssets.ReadFile("assets/Silkscreen/Silkscreen-Regular.ttf")
-	if err != nil {
-		panic(err)
-	}
-	font, err := truetype.Parse(fontBytes)
-	if err != nil {
-		panic(err)
-	}
-
-	f.silkscreen = font
-	return font
-}
-
-/*
-Montserrat returns the Montserrat Medium font, which is a good general-purpose font
-*/
-func (f *UdbFonts) Montserrat() *truetype.Font {
-	if f.montserrat != nil {
-		return f.montserrat
-	}
-
-	fontBytes, err := fontAssets.ReadFile("assets/Montserrat/Montserrat-Medium.ttf")
-	if err != nil {
-		panic(err)
-	}
-	font, err := truetype.Parse(fontBytes)
-	if err != nil {
-		panic(err)
-	}
-
-	f.montserrat = font
-	return font
-}
-
-/*
-FontForSize returns an appropriate font based on the given size. The font
-should render nicely on a pixel board display.
-*/
+// FontForSize selects VT323 through size 18 and Montserrat for larger sizes.
 func (f *UdbFonts) FontForSize(size int) *truetype.Font {
 	if size <= 18 {
 		return f.VT323()
 	}
-
 	return f.Montserrat()
+}
+
+// PixelFace selects a built-in bitmap or bold outline face using opts.Style.
+func (f *UdbFonts) PixelFace(opts PixelFaceOptions) font.Face {
+	switch opts.Style {
+	case PixelFontSilkscreenBold:
+		return silkscreen.BoldFace(opts.Scale, opts.LetterSpacing)
+	case PixelFontPixelifySansBold:
+		return pixelifysans.BoldFace(opts.Scale, opts.LetterSpacing)
+	default:
+		return BitmapFace(opts)
+	}
+}
+
+// FitPixelFace fits a built-in bitmap or bold outline face within the bounds.
+func (f *UdbFonts) FitPixelFace(text string, maxWidth, maxHeight int, style PixelFontStyle) font.Face {
+	switch style {
+	case PixelFontSilkscreenBold:
+		return silkscreen.FitBoldFace(text, maxWidth, maxHeight)
+	case PixelFontPixelifySansBold:
+		return pixelifysans.FitBoldFace(text, maxWidth, maxHeight)
+	default:
+		return FitBitmapFace(text, maxWidth, maxHeight, style)
+	}
 }
