@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.12.0
+
+- Add the optional `SchedulingDatasource` interface for data-driven board
+  overrides. It exposes a field catalog and cached facts with expiry.
+
 ## v0.11.0
 
 - Embed each outline font separately so the linker can drop unused font data.

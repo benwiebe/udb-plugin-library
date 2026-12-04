@@ -24,6 +24,19 @@ Datasources provide data to boards. `GetData() any` must always return immediate
 
 `Init(config)` is called after the datasource instance is constructed so it can parse its own JSON config. `Start(ctx)` is called at startup so datasources can launch background fetch goroutines. The goroutine should exit when `ctx` is cancelled. `DataChanged()` returns a channel the datasource can signal to trigger an immediate re-render; return `nil` for no push notifications.
 
+### Optional scheduling facts
+
+A datasource can implement `types.SchedulingDatasource` to expose named facts
+that users can reference in board override rules. `SchedulingFields` declares
+the catalog. An empty `EnumValues` list means a boolean. Otherwise, list the
+accepted string values. Use stable field names and document their meanings.
+
+Publish `SchedulingFacts` from the same cached observations used by boards.
+Return one consistent snapshot promptly and omit fields whose values are
+unknown. Set each fact's `ValidUntil` from the observation that supports it.
+A fact expires at that instant, even if no new data arrives. Keep returned maps
+safe for concurrent readers.
+
 ## Fonts
 
 The `fonts` package provides hard-edged bitmap faces for LED matrices and
