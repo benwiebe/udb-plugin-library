@@ -28,8 +28,9 @@ Datasources provide data to boards. `GetData() any` must always return immediate
 
 A datasource can implement `types.SchedulingDatasource` to expose named facts
 that users can reference in board override rules. `SchedulingFields` declares
-the catalog. An empty `EnumValues` list means a boolean. Otherwise, list the
-accepted string values. Use stable field names and document their meanings.
+the catalog. Use `EnumValues` for an enum, `Numeric: true` for a finite
+`float64`, and leave both unset for a boolean. Give numeric fields a `Unit`
+when they have one. Use stable field names and document their meanings.
 
 Publish `SchedulingFacts` from the same cached observations used by boards.
 Return one consistent snapshot promptly and omit fields whose values are

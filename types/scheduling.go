@@ -3,15 +3,18 @@ package types
 import "time"
 
 // SchedulingField describes a stable name in a datasource's scheduling catalog.
-// An empty EnumValues list declares a boolean. Otherwise it lists the allowed
-// string values for an enum.
+// Numeric declares a number. EnumValues declares the allowed strings of an
+// enum. With neither set, the field is a boolean.
 type SchedulingField struct {
 	Description string
 	EnumValues  []string
+	Numeric     bool   // Numeric values are finite float64s. Leave EnumValues empty.
+	Unit        string // Unit for a numeric field, empty if the value is unitless.
 }
 
-// SchedulingFact holds a bool or an enum string and its exclusive validity
-// deadline. Use the underlying observation's deadline, even when read later.
+// SchedulingFact holds a bool, enum string, or finite float64 and its
+// exclusive validity deadline. Use the observation's deadline, even when
+// read later.
 type SchedulingFact struct {
 	Value      any
 	ValidUntil time.Time
