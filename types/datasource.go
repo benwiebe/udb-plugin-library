@@ -33,3 +33,13 @@ type Datasource interface {
 	// which is the correct no-op behaviour.
 	DataChanged() <-chan struct{}
 }
+
+// SleepAwareDatasource is an optional interface for datasources that can reduce
+// background activity while the display is scheduled off. Core calls SetSleeping
+// before Start when needed and on subsequent state changes. Calls must be prompt,
+// concurrency-safe and idempotent. Sleeping datasources should poll less often;
+// when awakened they should promptly refresh while respecting service rate limits.
+// This hint does not change the lifetime context or require Start to be called again.
+type SleepAwareDatasource interface {
+	SetSleeping(sleeping bool)
+}

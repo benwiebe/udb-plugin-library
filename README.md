@@ -24,6 +24,8 @@ Datasources provide data to boards. `GetData() any` must always return immediate
 
 `Init(config)` is called after the datasource instance is constructed so it can parse its own JSON config. `Start(ctx)` is called at startup so datasources can launch background fetch goroutines. The goroutine should exit when `ctx` is cancelled. `DataChanged()` returns a channel the datasource can signal to trigger an immediate re-render; return `nil` for no push notifications.
 
+Datasources may implement `types.SleepAwareDatasource` to reduce background work during scheduled off-hours. `SetSleeping` must be prompt, concurrency-safe and idempotent, including before `Start`. On wake, refresh promptly while respecting service rate limits.
+
 ### Optional scheduling facts
 
 A datasource can implement `types.SchedulingDatasource` to expose named facts
