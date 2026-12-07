@@ -18,6 +18,12 @@ type UdbBoardPlugin interface {
 	GetBoardMap() map[string]types.BoardFactory
 }
 
+// UdbAlertBoardPlugin provides boards that appear only on datasource-triggered visits.
+type UdbAlertBoardPlugin interface {
+	UdbPlugin
+	GetAlertBoardMap() map[string]types.AlertBoardFactory
+}
+
 // UdbDatasourcePlugin is an interface describing a plugin which only provides datasources but
 // does not provide any boards.
 type UdbDatasourcePlugin interface {

@@ -40,6 +40,20 @@ unknown. Set each fact's `ValidUntil` from the observation that supports it.
 A fact expires at that instant, even if no new data arrives. Keep returned maps
 safe for concurrent readers.
 
+### Alert boards and events
+
+An alert-capable datasource implements `types.AlertDatasource` and declares the
+event types it can publish. The runtime registers a `types.AlertPublisher`
+before starting a configured source. Publish the original occurrence time,
+expiry deadline, requested duration, and an optional JSON payload snapshot in
+each `types.AlertEvent`.
+
+Implement `UdbAlertBoardPlugin` to register alert board factories. Each
+`types.AlertBoard` declares its compatible event type and uses
+`PrepareAlert` to decode the event once and return a `types.AlertRenderer`.
+Use `render.StillAlert` for a fixed image or `render.IntroThenDetails`
+for a one-time intro followed by still or dynamic details.
+
 ## Fonts
 
 The `fonts` package provides hard-edged bitmap faces for LED matrices and
